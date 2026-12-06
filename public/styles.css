@@ -971,3 +971,7 @@ body {
   padding: 10px 20px;
   font-size: 0.9rem;
 }
+
+.call-modal.hidden {
+  display: none;
+}
