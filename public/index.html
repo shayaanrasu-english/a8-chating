@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wi-Fi Chat App</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Sign-In Screen -->
+    <section id="login-view" class="login-wrapper">
+      <div class="login-card">
+        <div class="badge">Wi-Fi Test Mode &middot; No Password Required</div>
+        <h1>Sign in to Chat</h1>
+        <p class="subtitle">
+          Enter any of the 6 test usernames below, or tap an account to sign in right away.
+        </p>
+
+        <form id="login-form" class="login-form">
+          <label for="username-input">Username</label>
+          <input
+            id="username-input"
+            type="text"
+            placeholder="e.g. nishmal.yu.m or ik sangeesh"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <div id="password-row" class="password-row hidden">
+            <label for="password-input">Admin Password</label>
+            <input
+              id="password-input"
+              type="password"
+              placeholder="Enter admin password"
+              autocomplete="off"
+            />
+          </div>
+          <label class="remember-row">
+            <input id="remember-checkbox" type="checkbox" />
+            <span>Keep me signed in on this browser</span>
+          </label>
+          <div id="login-error" class="error-banner hidden" role="alert"></div>
+          <button type="submit" class="btn-primary">Sign In</button>
+        </form>
+
+        <div class="divider"><span>Quick Sign-In (6 Test Accounts)</span></div>
+
+        <div id="quick-users" class="quick-users">
+          <!-- Populated dynamically from /api/users -->
+        </div>
+
+        <div id="login-wifi-box" class="wifi-box hidden">
+          <div class="wifi-label">Open on other devices on your Wi-Fi (Chrome):</div>
+          <div id="login-wifi-urls" class="wifi-urls"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chat Screen -->
+    <section id="chat-view" class="chat-shell hidden">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand">
+            <span class="brand-dot"></span>
+            <span>Wi-Fi Chat</span>
+          </div>
+          <span class="env-pill">6 Users</span>
+        </div>
+
+        <div class="sidebar-scroll">
+          <div class="sidebar-section">
+            <div class="section-label">Group Channel</div>
+            <div id="group-list" class="peer-list"></div>
+          </div>
+
+          <div class="sidebar-section">
+            <div class="section-label">Direct Messages</div>
+            <div id="peer-list" class="peer-list"></div>
+          </div>
+        </div>
+
+        <div id="sidebar-wifi-box" class="sidebar-tip hidden">
+          <div class="wifi-tip-title">Wi-Fi Link (Chrome on any device)</div>
+          <div class="wifi-copy-row">
+            <code id="sidebar-wifi-url" class="wifi-url-code"></code>
+            <button id="copy-wifi-btn" type="button" class="btn-mini">Copy</button>
+          </div>
+        </div>
+
+        <div class="current-user-card">
+          <div id="me-avatar" class="avatar"></div>
+          <div class="user-meta">
+            <div id="me-display-name" class="user-name"></div>
+            <div id="me-username" class="user-handle"></div>
+          </div>
+          <button id="logout-btn" class="btn-ghost" title="Sign out">Sign out</button>
+        </div>
+      </aside>
+
+      <main class="chat-main">
+        <header class="chat-header">
+          <div class="peer-header-info">
+            <button id="mobile-menu-btn" type="button" class="btn-menu" aria-label="Open conversations">
+              &#9776;
+            </button>
+            <div id="peer-avatar" class="avatar"></div>
+            <div>
+              <div id="peer-display-name" class="peer-title"></div>
+              <div id="peer-status" class="peer-status"></div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="admin-toggle-btn" type="button" class="btn-admin hidden" title="Admin Panel">
+              🛡️ Admin
+            </button>
+            <button id="start-voice-btn" type="button" class="btn-voice" title="Start voice and send notification">
+              🎙️ Start Voice
+            </button>
+            <button id="header-mute-btn" type="button" class="btn-voice" title="Mute or unmute microphone">
+              🔊 Mute
+            </button>
+            <div id="connection-pill" class="connection-pill">Connecting...</div>
+          </div>
+        </header>
+
+        <div id="pinned-banner" class="pinned-banner hidden"></div>
+
+        <div id="admin-panel" class="admin-panel hidden">
+          <div class="admin-panel-header">
+            <strong>🛡️ Admin Panel</strong>
+            <button id="admin-delete-all-btn" type="button" class="btn-admin-danger">Delete All Messages</button>
+          </div>
+          <div class="admin-grid">
+            <div class="admin-row">
+              <select id="admin-mute-user"></select>
+              <button id="admin-mute-btn" type="button" class="btn-admin-action">Mute / Unmute</button>
+            </div>
+            <div class="admin-row">
+              <input id="admin-pin-input" type="text" placeholder="Pin message text (empty to unpin)" />
+              <button id="admin-pin-btn" type="button" class="btn-admin-action">Pin</button>
+            </div>
+            <div class="admin-row">
+              <input id="admin-special-input" type="text" placeholder="Send special announcement..." />
+              <button id="admin-special-btn" type="button" class="btn-admin-action">Send Special</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="voice-bar" class="voice-bar hidden">
+          <div id="voice-status" class="voice-status"></div>
+          <div class="voice-controls">
+            <button id="voice-accept-btn" type="button" class="btn-voice-accept hidden">Accept</button>
+            <button id="voice-mute-btn" type="button" class="btn-voice-mute hidden">Mute</button>
+            <button id="voice-end-btn" type="button" class="btn-voice-end">End</button>
+          </div>
+          <audio id="remote-audio" autoplay playsinline></audio>
+        </div>
+
+        <div id="messages-container" class="messages-container">
+          <div id="empty-state" class="empty-state hidden">
+            No messages yet. Say hello!
+          </div>
+          <div id="messages-list" class="messages-list"></div>
+        </div>
+
+        <div id="typing-indicator" class="typing-indicator hidden"></div>
+
+        <form id="message-form" class="composer">
+          <textarea
+            id="message-input"
+            rows="1"
+            placeholder="Write a message... (Enter to send, Shift+Enter for new line)"
+            maxlength="4000"
+          ></textarea>
+          <button id="send-btn" type="submit" class="btn-send">Send</button>
+        </form>
+      </main>
+    </section>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
