@@ -909,3 +909,19 @@ body {
   background: #ef4444;
   color: #fff;
 }
+
+.video-grid {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.video-grid video {
+  width: 160px;
+  height: 120px;
+  border-radius: 10px;
+  background: #0f172a;
+  object-fit: cover;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}

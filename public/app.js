@@ -62,6 +62,7 @@ const peerAvatarEl = document.getElementById("peer-avatar");
 const peerDisplayNameEl = document.getElementById("peer-display-name");
 const peerStatusEl = document.getElementById("peer-status");
 const startVoiceBtn = document.getElementById("start-voice-btn");
+const startVideoBtn = document.getElementById("start-video-btn");
 const headerMuteBtn = document.getElementById("header-mute-btn");
 const connectionPill = document.getElementById("connection-pill");
 const toastContainer = document.getElementById("toast-container");
@@ -71,6 +72,9 @@ const voiceAcceptBtn = document.getElementById("voice-accept-btn");
 const voiceMuteBtn = document.getElementById("voice-mute-btn");
 const voiceEndBtn = document.getElementById("voice-end-btn");
 const remoteAudio = document.getElementById("remote-audio");
+const videoGrid = document.getElementById("video-grid");
+const localVideo = document.getElementById("local-video");
+const remoteVideo = document.getElementById("remote-video");
 const adminToggleBtn = document.getElementById("admin-toggle-btn");
 const pinnedBanner = document.getElementById("pinned-banner");
 const adminPanel = document.getElementById("admin-panel");
@@ -579,7 +583,46 @@ const voiceState = {
   peer: null,
   pendingOffer: null,
   muted: false,
+  isVideo: false,
+  ringTimer: null,
 };
+
+function playRingToneOnce() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [523.25, 659.25].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.12, now + idx * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.18);
+      osc.stop(now + idx * 0.18 + 0.17);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 600);
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+
+function startRingtone() {
+  stopRingtone();
+  playRingToneOnce();
+  voiceState.ringTimer = setInterval(playRingToneOnce, 2000);
+}
+
+function stopRingtone() {
+  if (voiceState.ringTimer) {
+    clearInterval(voiceState.ringTimer);
+    voiceState.ringTimer = null;
+  }
+}
 
 async function sendSignal(recipient, signal) {
   await apiFetch("/api/signal", {
@@ -589,6 +632,7 @@ async function sendSignal(recipient, signal) {
 }
 
 function cleanupVoiceCall() {
+  stopRingtone();
   if (voiceState.localStream) {
     voiceState.localStream.getTracks().forEach((t) => t.stop());
     voiceState.localStream = null;
@@ -600,11 +644,15 @@ function cleanupVoiceCall() {
   voiceState.peer = null;
   voiceState.pendingOffer = null;
   voiceState.muted = false;
+  voiceState.isVideo = false;
   voiceMuteBtn.textContent = "Mute";
   voiceAcceptBtn.classList.add("hidden");
   voiceMuteBtn.classList.add("hidden");
   voiceBar.classList.add("hidden");
+  videoGrid.classList.add("hidden");
   remoteAudio.srcObject = null;
+  localVideo.srcObject = null;
+  remoteVideo.srcObject = null;
 }
 
 function createPeerConnection(peerUsername) {
@@ -619,6 +667,9 @@ function createPeerConnection(peerUsername) {
   pc.ontrack = (e) => {
     if (e.streams && e.streams[0]) {
       remoteAudio.srcObject = e.streams[0];
+      if (voiceState.isVideo) {
+        remoteVideo.srcObject = e.streams[0];
+      }
     }
   };
   pc.onconnectionstatechange = () => {
@@ -640,12 +691,15 @@ async function handleSignal(sender, signal) {
   if (signal.kind === "offer") {
     voiceState.peer = sender;
     voiceState.pendingOffer = signal.sdp;
-    voiceStatus.textContent = `📞 Incoming voice call from ${senderName} (optional)`;
+    voiceState.isVideo = Boolean(signal.video);
+    const label = voiceState.isVideo ? "video" : "voice";
+    voiceStatus.textContent = `📞 Incoming ${label} call from ${senderName} (optional)`;
     voiceAcceptBtn.classList.remove("hidden");
     voiceMuteBtn.classList.add("hidden");
     voiceEndBtn.textContent = "Decline";
     voiceBar.classList.remove("hidden");
-    notifyVoice("Incoming Voice Call", `${senderName} is calling (optional)`);
+    startRingtone();
+    notifyVoice(`Incoming ${voiceState.isVideo ? "Video" : "Voice"} Call`, `${senderName} is calling (optional)`);
   } else if (signal.kind === "answer" && voiceState.pc) {
     await voiceState.pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
     voiceStatus.textContent = `🎙️ In voice call with ${senderName}`;
@@ -665,6 +719,7 @@ async function handleSignal(sender, signal) {
 
 voiceAcceptBtn.addEventListener("click", async () => {
   if (!voiceState.peer || !voiceState.pendingOffer) return;
+  stopRingtone();
   const peer = voiceState.peer;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     alert("Microphone requires HTTPS (or localhost). Open this app over HTTPS to use voice on a phone.");
@@ -672,8 +727,15 @@ voiceAcceptBtn.addEventListener("click", async () => {
     return;
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: voiceState.isVideo,
+    });
     voiceState.localStream = stream;
+    if (voiceState.isVideo) {
+      localVideo.srcObject = stream;
+      videoGrid.classList.remove("hidden");
+    }
     const pc = createPeerConnection(peer);
     voiceState.pc = pc;
     stream.getTracks().forEach((track) => pc.addTrack(track, stream));
@@ -770,7 +832,7 @@ adminSpecialBtn.addEventListener("click", async () => {
   }
 });
 
-startVoiceBtn.addEventListener("click", async () => {
+async function startCall(withVideo) {
   if (!state.activeChat || !state.me) return;
   if ("Notification" in window && Notification.permission === "default") {
     try {
@@ -781,14 +843,16 @@ startVoiceBtn.addEventListener("click", async () => {
   }
 
   startVoiceBtn.disabled = true;
+  startVideoBtn.disabled = true;
   try {
-    const body = `🎙️ ${state.me.display_name} started a voice call (optional)`;
+    const label = withVideo ? "video" : "voice";
+    const body = `${withVideo ? "📹" : "🎙️"} ${state.me.display_name} started a ${label} call (optional)`;
     const res = await apiFetch("/api/messages", {
       method: "POST",
       body: JSON.stringify({ recipient: state.activeChat, body }),
     });
     handleIncomingMessage(res.message);
-    notifyVoice("Voice Call Started", "Optional voice call notification sent.");
+    notifyVoice(`${withVideo ? "Video" : "Voice"} Call Started`, `Optional ${label} call notification sent.`);
 
     if (state.activeChat !== GROUP_ROOM_ID) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -796,15 +860,20 @@ startVoiceBtn.addEventListener("click", async () => {
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
         voiceState.localStream = stream;
         voiceState.peer = state.activeChat;
+        voiceState.isVideo = withVideo;
+        if (withVideo) {
+          localVideo.srcObject = stream;
+          videoGrid.classList.remove("hidden");
+        }
         const pc = createPeerConnection(state.activeChat);
         voiceState.pc = pc;
         stream.getTracks().forEach((track) => pc.addTrack(track, stream));
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await sendSignal(state.activeChat, { kind: "offer", sdp: offer });
+        await sendSignal(state.activeChat, { kind: "offer", sdp: offer, video: withVideo });
         const peerUser = getUserByUsername(state.activeChat);
         voiceStatus.textContent = `📞 Calling ${peerUser ? peerUser.display_name : state.activeChat}...`;
         voiceAcceptBtn.classList.add("hidden");
@@ -812,15 +881,19 @@ startVoiceBtn.addEventListener("click", async () => {
         voiceEndBtn.textContent = "End";
         voiceBar.classList.remove("hidden");
       } catch (micErr) {
-        showToast("Microphone Unavailable", micErr.message);
+        showToast("Media Unavailable", micErr.message);
       }
     }
   } catch (err) {
     alert(err.message);
   } finally {
     startVoiceBtn.disabled = false;
+    startVideoBtn.disabled = false;
   }
-});
+}
+
+startVoiceBtn.addEventListener("click", () => startCall(false));
+startVideoBtn.addEventListener("click", () => startCall(true));
 
 messageForm.addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -119,6 +119,9 @@
             <button id="start-voice-btn" type="button" class="btn-voice" title="Start voice and send notification">
               🎙️ Start Voice
             </button>
+            <button id="start-video-btn" type="button" class="btn-voice" title="Start video call">
+              📹 Start Video
+            </button>
             <button id="header-mute-btn" type="button" class="btn-voice" title="Mute or unmute microphone">
               🔊 Mute
             </button>
@@ -157,6 +160,10 @@
             <button id="voice-end-btn" type="button" class="btn-voice-end">End</button>
           </div>
           <audio id="remote-audio" autoplay playsinline></audio>
+          <div id="video-grid" class="video-grid hidden">
+            <video id="local-video" autoplay muted playsinline></video>
+            <video id="remote-video" autoplay playsinline></video>
+          </div>
         </div>
 
         <div id="messages-container" class="messages-container">
