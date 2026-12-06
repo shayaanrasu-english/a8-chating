@@ -63,7 +63,6 @@ const peerDisplayNameEl = document.getElementById("peer-display-name");
 const peerStatusEl = document.getElementById("peer-status");
 const startVoiceBtn = document.getElementById("start-voice-btn");
 const startVideoBtn = document.getElementById("start-video-btn");
-const headerMuteBtn = document.getElementById("header-mute-btn");
 const connectionPill = document.getElementById("connection-pill");
 const toastContainer = document.getElementById("toast-container");
 const voiceBar = document.getElementById("voice-bar");
@@ -75,6 +74,11 @@ const remoteAudio = document.getElementById("remote-audio");
 const videoGrid = document.getElementById("video-grid");
 const localVideo = document.getElementById("local-video");
 const remoteVideo = document.getElementById("remote-video");
+const callModal = document.getElementById("call-modal");
+const callModalTitle = document.getElementById("call-modal-title");
+const callModalBody = document.getElementById("call-modal-body");
+const callModalAnswer = document.getElementById("call-modal-answer");
+const callModalDecline = document.getElementById("call-modal-decline");
 const adminToggleBtn = document.getElementById("admin-toggle-btn");
 const pinnedBanner = document.getElementById("pinned-banner");
 const adminPanel = document.getElementById("admin-panel");
@@ -650,6 +654,7 @@ function cleanupVoiceCall() {
   voiceMuteBtn.classList.add("hidden");
   voiceBar.classList.add("hidden");
   videoGrid.classList.add("hidden");
+  callModal.classList.add("hidden");
   remoteAudio.srcObject = null;
   localVideo.srcObject = null;
   remoteVideo.srcObject = null;
@@ -698,6 +703,9 @@ async function handleSignal(sender, signal) {
     voiceMuteBtn.classList.add("hidden");
     voiceEndBtn.textContent = "Decline";
     voiceBar.classList.remove("hidden");
+    callModalTitle.textContent = `Incoming ${voiceState.isVideo ? "Video" : "Voice"} Call`;
+    callModalBody.textContent = `${senderName} is calling you`;
+    callModal.classList.remove("hidden");
     startRingtone();
     notifyVoice(`Incoming ${voiceState.isVideo ? "Video" : "Voice"} Call`, `${senderName} is calling (optional)`);
   } else if (signal.kind === "answer" && voiceState.pc) {
@@ -763,11 +771,17 @@ function toggleMute() {
   }
   const label = voiceState.muted ? "Unmute" : "Mute";
   voiceMuteBtn.textContent = label;
-  headerMuteBtn.textContent = voiceState.muted ? "🔇 Unmute" : "🔊 Mute";
 }
 
 voiceMuteBtn.addEventListener("click", toggleMute);
-headerMuteBtn.addEventListener("click", toggleMute);
+callModalAnswer.addEventListener("click", () => {
+  callModal.classList.add("hidden");
+  voiceAcceptBtn.click();
+});
+callModalDecline.addEventListener("click", () => {
+  callModal.classList.add("hidden");
+  voiceEndBtn.click();
+});
 
 voiceEndBtn.addEventListener("click", () => {
   if (voiceState.peer) {

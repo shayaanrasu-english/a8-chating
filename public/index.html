@@ -122,9 +122,6 @@
             <button id="start-video-btn" type="button" class="btn-voice" title="Start video call">
               📹 Start Video
             </button>
-            <button id="header-mute-btn" type="button" class="btn-voice" title="Mute or unmute microphone">
-              🔊 Mute
-            </button>
             <div id="connection-pill" class="connection-pill">Connecting...</div>
           </div>
         </header>
@@ -189,6 +186,17 @@
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div id="call-modal" class="call-modal hidden" role="dialog" aria-modal="true">
+    <div class="call-modal-card">
+      <div id="call-modal-title" class="call-modal-title">Incoming Call</div>
+      <div id="call-modal-body" class="call-modal-body"></div>
+      <div class="call-modal-actions">
+        <button id="call-modal-answer" type="button" class="btn-voice-accept">Answer</button>
+        <button id="call-modal-decline" type="button" class="btn-voice-end">Decline</button>
+      </div>
+    </div>
+  </div>
 
   <script src="/app.js"></script>
 </body>

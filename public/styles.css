@@ -925,3 +925,49 @@ body {
   object-fit: cover;
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
+
+.call-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.call-modal-card {
+  width: 100%;
+  max-width: 340px;
+  background: #1e293b;
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+.call-modal-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 6px;
+}
+
+.call-modal-body {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  margin-bottom: 18px;
+}
+
+.call-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.call-modal-actions button {
+  padding: 10px 20px;
+  font-size: 0.9rem;
+}
